@@ -3,37 +3,21 @@
 ;; Place your private configuration here! Remember, you do not need to run 'doom
 ;; sync' after modifying this file!
 
-;; pip install proselint pytest black poetry pyflakes isort python-language-server[all]
+;; pip install ruff ty proselint grip
 ;; apt install discount go texlive jupyter gnuplot rustup
 
 ;; Some functionality uses this to identify you, e.g. GPG configuration, email
-;; clients, file templates and snippets.
+;; clients, file templates and snippets. It is optional.
 (setq user-full-name "Sreela Das"
       user-mail-address "sreela.das@gmail.com")
-(add-to-list 'load-path "~/.local/bin/")
-(add-to-list 'load-path "~/.local/pyenv/")
 
-(set-keyboard-coding-system nil)
-
-;; Doom exposes five (optional) variables for controlling fonts in Doom. Here
-;; are the three important ones:
-;;
-;; + `doom-font'
-;; + `doom-variable-pitch-font'
-;; + `doom-big-font' -- used for `doom-big-font-mode'; use this for
-;;   presentations or streaming.
-;;
-;; They all accept either a font-spec, font string ("Input Mono-12"), or xlfd
-;; font string. You generally only need these two:
-;; (setq doom-font (font-spec :family "monospace" :size 10 :weight 'semi-light)
-;;       doom-variable-pitch-font (font-spec :family "sans" :size 10))
 ;; Doom exposes five (optional) variables for controlling fonts in Doom:
 ;;
 ;; - `doom-font' -- the primary font to use
 ;; - `doom-variable-pitch-font' -- a non-monospace font (where applicable)
 ;; - `doom-big-font' -- used for `doom-big-font-mode'; use this for
 ;;   presentations or streaming.
-;; - `doom-unicode-font' -- for unicode glyphs
+;; - `doom-symbol-font' -- for symbols
 ;; - `doom-serif-font' -- for the `fixed-pitch-serif' face
 ;;
 ;; See 'C-h v doom-font' for documentation and more examples of what they
@@ -50,9 +34,17 @@
 ;; There are two ways to load a theme. Both assume the theme is installed and
 ;; available. You can either set `doom-theme' or manually load a theme with the
 ;; `load-theme' function. This is the default:
-(setq doom-theme 'doom-one)
-(setq evil-move-beyond-eol t)
-(setq evil-move-cursor-back nil)
+(setq doom-theme 'doom-dark+)
+(after! ediff
+  (setq ediff-window-setup-function #'ediff-setup-windows-plain
+        ediff-split-window-function #'split-window-horizontally
+        ediff-diff-options "-w")
+
+  (custom-set-faces!
+    '(ediff-current-diff-A :background "#7a0000" :foreground "#ffffff")
+    '(ediff-current-diff-B :background "#005f00" :foreground "#ffffff")
+    '(ediff-fine-diff-A :background "#ff0000" :foreground "#ffffff" :weight bold)
+    '(ediff-fine-diff-B :background "#00a000" :foreground "#ffffff" :weight bold)))
 
 ;; This determines the style of line numbers in effect. If set to `nil', line
 ;; numbers are disabled. For relative line numbers, set this to `relative'.
@@ -95,20 +87,42 @@
 ;; You can also try 'gd' (or 'C-c c d') to jump to their definition and see how
 ;; they are implemented.
 
-(require 'multiple-cursors)
-(global-set-key (kbd "C->")  'mc/mark-next-like-this)
-(global-set-key (kbd "C-<") 'mc/mark-previous-like-this)
-(global-set-key (kbd "C-c C-<") 'mc/mark-all-like-this)
+
+(set-keyboard-coding-system nil)
+
+
+(setq evil-move-beyond-eol t)
+(setq evil-move-cursor-back nil)
+
+
+(after! multiple-cursors
+  (global-set-key (kbd "C->")  'mc/mark-next-like-this)
+  (global-set-key (kbd "C-<") 'mc/mark-previous-like-this)
+  (global-set-key (kbd "C-c C-<") 'mc/mark-all-like-this))
 
 (setq +latex-viewers '(zathura))
 (setq +python-jupyter-repl-args '("--simple-prompt"))
+(with-eval-after-load 'python
+  (set-eglot-client! '(python-mode python-ts-mode) '("ty" "server")))
+(after! flycheck
+  (flycheck-add-next-checker 'eglot-check 'python-ruff)
+  (flycheck-add-next-checker 'eglot-check 'javascript-eslint))
+(after! apheleia
+  (setf (alist-get 'python-mode apheleia-mode-alist) '(ruff-isort ruff)
+        (alist-get 'python-ts-mode apheleia-mode-alist) '(ruff-isort ruff)))
+(defun +eslint-fix-after-save-h ()
+  (when (executable-find "eslint")
+    (call-process "eslint" nil nil nil "--fix" buffer-file-name)
+    (revert-buffer t t t)))
+(add-hook! (typescript-ts-mode tsx-ts-mode)
+  (add-hook 'after-save-hook #'+eslint-fix-after-save-h nil t))
 (setq
  org-superstar-headline-bullets-list '("⁖" "◉" "○" "✸" "✿" "◉" "○" "✸" "✿")
  )
 (setq doom-font (font-spec :family "Fira Code" :size 10)
-      doom-variable-pitch-font (font-spec :family "ETBembo" :size 10)
       doom-variable-pitch-font (font-spec :family "Alegreya" :size 10)
       )
+(setq doom-symbol-font (font-spec :family "Symbols Nerd Font Mono"))
 
 ;; Maximize emacs on load
 (add-to-list 'initial-frame-alist '(fullscreen . maximized))
@@ -137,85 +151,14 @@
 
 
 ;; MacOS add path vars to emacs shell
-(when (memq window-system '(mac ns x))
+(when (or (memq window-system '(mac ns x)) (daemonp))
+  (require 'exec-path-from-shell)
+  (add-to-list 'exec-path-from-shell-variables "PYTHONPATH")
   (exec-path-from-shell-initialize))
-(when (daemonp)
-  (exec-path-from-shell-initialize))
-(exec-path-from-shell-copy-env "PYTHONPATH")
 (setq auth-sources '("~/.authinfo"))
 ;;(setq vterm-module-cmake-args "-DUSE_SYSTEM_LIBVTERM=yes")
 
-
-;; Codeium
-;; we recommend using use-package to organize your init.el
-(use-package codeium
-  ;; if you use straight
-  ;; :straight '(:type git :host github :repo "Exafunction/codeium.el")
-  ;; otherwise, make sure that the codeium.el file is on load-path
-
-  :init
-  ;; use globally
-  (add-to-list 'completion-at-point-functions #'codeium-completion-at-point)
-  ;; or on a hook
-  ;; (add-hook 'python-mode-hook
-  ;;     (lambda ()
-  ;;         (setq-local completion-at-point-functions '(codeium-completion-at-point))))
-
-  ;; if you want multiple completion backends, use cape (https://github.com/minad/cape):
-  ;; (add-hook 'python-mode-hook
-  ;;     (lambda ()
-  ;;         (setq-local completion-at-point-functions
-  ;;             (list (cape-super-capf #'codeium-completion-at-point #'lsp-completion-at-point)))))
-  ;; an async company-backend is coming soon!
-
-  ;; codeium-completion-at-point is autoloaded, but you can
-  ;; optionally set a timer, which might speed up things as the
-  ;; codeium local language server takes ~0.2s to start up
-  (add-hook 'emacs-startup-hook
-            (lambda () (run-with-timer 0.1 nil #'codeium-init)))
-
-  ;; :defer t ;; lazy loading, if you want
-  :config
-  (setq use-dialog-box nil) ;; do not use popup boxes
-
-  ;; if you don't want to use customize to save the api-key
-  ;; (setq codeium/metadata/api_key "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx")
-
-  ;; get codeium status in the modeline
-  (setq codeium-mode-line-enable
-        (lambda (api) (not (memq api '(CancelRequest Heartbeat AcceptCompletion)))))
-  (add-to-list 'mode-line-format '(:eval (car-safe codeium-mode-line)) t)
-  ;; alternatively for a more extensive mode-line
-  ;; (add-to-list 'mode-line-format '(-50 "" codeium-mode-line) t)
-
-  ;; use M-x codeium-diagnose to see apis/fields that would be sent to the local language server
-  (setq codeium-api-enabled
-        (lambda (api)
-          (memq api '(GetCompletions Heartbeat CancelRequest GetAuthToken RegisterUser auth-redirect AcceptCompletion))))
-  ;; you can also set a config for a single buffer like this:
-  ;; (add-hook 'python-mode-hook
-  ;;     (lambda ()
-  ;;         (setq-local codeium/editor_options/tab_size 4)))
-
-  ;; You can overwrite all the codeium configs!
-  ;; for example, we recommend limiting the string sent to codeium for better performance
-  (defun my-codeium/document/text ()
-    (buffer-substring-no-properties (max (- (point) 3000) (point-min)) (min (+ (point) 1000) (point-max))))
-  ;; if you change the text, you should also change the cursor_offset
-  ;; warning: this is measured by UTF-8 encoded bytes
-  (defun my-codeium/document/cursor_offset ()
-    (codeium-utf8-byte-length
-     (buffer-substring-no-properties (max (- (point) 3000) (point-min)) (point))))
-  (setq codeium/document/text 'my-codeium/document/text)
-  (setq codeium/document/cursor_offset 'my-codeium/document/cursor_offset)
-  )
-(add-hook 'javascript-mode-hook 'rainbow-mode)
-
-;; gptel for AI completion
-(use-package! gptel
-  :config
-  (setq! gptel-api-key "your key"))
-
+(add-hook! '(js-base-mode-hook typescript-ts-base-mode-hook) #'rainbow-mode)
 
 ;; Editorconfig
 (after! editorconfig
