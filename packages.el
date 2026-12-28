@@ -57,4 +57,6 @@
 (package! multiple-cursors)
 (package! exec-path-from-shell)
 (package! rainbow-mode)
+;; Doom's eglot setup turns flymake off and relies on this, but doesn't install it.
+(package! flycheck-eglot)
 (package! diff-hl)

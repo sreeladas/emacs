@@ -95,16 +95,21 @@
 (setq evil-move-cursor-back nil)
 
 
-(after! multiple-cursors
-  (global-set-key (kbd "C->")  'mc/mark-next-like-this)
-  (global-set-key (kbd "C-<") 'mc/mark-previous-like-this)
-  (global-set-key (kbd "C-c C-<") 'mc/mark-all-like-this))
+(global-set-key (kbd "C->")  'mc/mark-next-like-this)
+(global-set-key (kbd "C-<") 'mc/mark-previous-like-this)
+(global-set-key (kbd "C-c C-<") 'mc/mark-all-like-this)
 
 (setq +latex-viewers '(zathura))
 (setq +python-jupyter-repl-args '("--simple-prompt"))
 (with-eval-after-load 'python
   (set-eglot-client! '(python-mode python-ts-mode) '("ty" "server")))
 (after! flycheck
+  (setq-default flycheck-disabled-checkers
+                '(python-flake8 python-pylint python-mypy python-pyright python-pycompile
+                  javascript-oxlint javascript-standard)))
+(after! flycheck-eglot
+  ;; When exclusive (the default), flycheck-eglot clears eglot-check's next-checkers.
+  (setq-default flycheck-eglot-exclusive nil)
   (flycheck-add-next-checker 'eglot-check 'python-ruff)
   (flycheck-add-next-checker 'eglot-check 'javascript-eslint))
 (after! apheleia
@@ -116,11 +121,10 @@
     (revert-buffer t t t)))
 (add-hook! (typescript-ts-mode tsx-ts-mode)
   (add-hook 'after-save-hook #'+eslint-fix-after-save-h nil t))
-(setq
- org-superstar-headline-bullets-list '("⁖" "◉" "○" "✸" "✿" "◉" "○" "✸" "✿")
- )
-(setq doom-font (font-spec :family "Fira Code" :size 10)
-      doom-variable-pitch-font (font-spec :family "Alegreya" :size 10)
+(setq org-modern-star 'replace
+      org-modern-replace-stars '("⁖" "◉" "○" "✸" "✿" "◉" "○" "✸" "✿"))
+(setq doom-font (font-spec :family "Fira Code" :size 12.0)
+      doom-variable-pitch-font (font-spec :family "Alegreya" :size 12.0)
       )
 (setq doom-symbol-font (font-spec :family "Symbols Nerd Font Mono"))
 
@@ -133,6 +137,10 @@
 
 ;; Hide Emphasis markers in org-mode markup
 (after! org (setq org-hide-emphasis-markers t))
+
+(load "~/org/org-setup.el" t)
+
+(setq treemacs-width 25)
 
 ;;;; Mouse scrolling in terminal emacs
 (unless (display-graphic-p)
