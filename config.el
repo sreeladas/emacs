@@ -103,6 +103,12 @@
 (setq +python-jupyter-repl-args '("--simple-prompt"))
 (with-eval-after-load 'python
   (set-eglot-client! '(python-mode python-ts-mode) '("ty" "server")))
+;; Eglot's default, typescript-language-server, needs tsserver, which TypeScript 7 no longer ships.
+(set-eglot-client! '((js-mode :language-id "javascript")
+                     (js-ts-mode :language-id "javascript")
+                     (typescript-ts-mode :language-id "typescript")
+                     (tsx-ts-mode :language-id "typescriptreact"))
+                   '("tsc" "--lsp" "--stdio"))
 (after! flycheck
   (setq-default flycheck-disabled-checkers
                 '(python-flake8 python-pylint python-mypy python-pyright python-pycompile
@@ -135,36 +141,11 @@
 (after! undo-fu
   (map! :map undo-fu-mode-map "C-?" #'undo-fu-only-redo))
 
-;; Hide Emphasis markers in org-mode markup
-(after! org (setq org-hide-emphasis-markers t))
-
 (load "~/org/org-setup.el" t)
 
-(setq treemacs-width 25)
+(setq treemacs-width 20)
 
-;;;; Mouse scrolling in terminal emacs
-(unless (display-graphic-p)
-  ;; activate mouse-based scrolling
-  (xterm-mouse-mode 1)
-  (global-set-key (kbd "<mouse-4>") 'scroll-down-line)
-  (global-set-key (kbd "<mouse-5>") 'scroll-up-line)
-  )
-;; Org Agenda
-;;(package! org-super-agenda)
-;;(use-package! org-super-agenda
-;;  :after org-agenda
-;;  :config
-;;  (setq org-super-agenda-groups '((:auto-dir-name t)))
-;;  (org-super-agenda-mode))
-
-
-;; MacOS add path vars to emacs shell
-(when (or (memq window-system '(mac ns x)) (daemonp))
-  (require 'exec-path-from-shell)
-  (add-to-list 'exec-path-from-shell-variables "PYTHONPATH")
-  (exec-path-from-shell-initialize))
 (setq auth-sources '("~/.authinfo"))
-;;(setq vterm-module-cmake-args "-DUSE_SYSTEM_LIBVTERM=yes")
 
 (add-hook! '(js-base-mode-hook typescript-ts-base-mode-hook) #'rainbow-mode)
 
